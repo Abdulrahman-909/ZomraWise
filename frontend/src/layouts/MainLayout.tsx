@@ -1,0 +1,21 @@
+
+import { Outlet } from "react-router-dom";
+
+import Sidebar from "../components/Sidebar";
+import Header from "../components/Header";
+
+export default function MainLayout() {
+  return (
+    <div className="app-layout" dir="rtl">
+      <Sidebar />
+
+      <div className="main-container">
+        <Header />
+
+        <main className="main-content">
+          <Outlet />
+        </main>
+      </div>
+    </div>
+  );
+}
