@@ -4,6 +4,10 @@ from django.core.validators import MinValueValidator
 from django.db import models
 
 
+# ============================================================
+# SCHOOL
+# ============================================================
+
 class School(models.Model):
     """
     General information about a school.
@@ -50,12 +54,13 @@ class School(models.Model):
         return self.name
 
 
+# ============================================================
+# ACADEMIC YEAR
+# ============================================================
+
 class AcademicYear(models.Model):
     """
     Academic year belonging to a school.
-
-    The year label supports the Solar Hijri calendar.
-    Dates are stored as standard database dates.
     """
 
     school = models.ForeignKey(
@@ -116,10 +121,30 @@ class AcademicYear(models.Model):
         return f"{self.school.name} - {self.name}"
 
 
+# ============================================================
+# SCHOOL SETTINGS
+# ============================================================
+
 class SchoolSettings(models.Model):
     """
     Configurable teaching workload rules for an academic year.
+
+    Private schools:
+        Maximum: 36 weekly teaching periods.
+
+    Public schools:
+        Minimum: 24 weekly teaching periods.
+        Maximum: 30 weekly teaching periods.
+
+    Individual administrative workload exceptions
+    will be managed in the teacher management module.
     """
+
+    PRIVATE_MIN_WORKLOAD = 0
+    PRIVATE_MAX_WORKLOAD = 36
+
+    PUBLIC_MIN_WORKLOAD = 24
+    PUBLIC_MAX_WORKLOAD = 30
 
     academic_year = models.OneToOneField(
         AcademicYear,
@@ -128,16 +153,14 @@ class SchoolSettings(models.Model):
     )
 
     minimum_teacher_workload = models.PositiveSmallIntegerField(
-        default=36,
-        validators=[MinValueValidator(1)],
+        default=0,
         help_text="Minimum weekly teaching periods.",
     )
 
     maximum_teacher_workload = models.PositiveSmallIntegerField(
-        null=True,
-        blank=True,
+        default=36,
         validators=[MinValueValidator(1)],
-        help_text="Optional maximum weekly teaching periods.",
+        help_text="Maximum weekly teaching periods.",
     )
 
     default_period_duration = models.PositiveSmallIntegerField(
@@ -168,19 +191,21 @@ class SchoolSettings(models.Model):
         constraints = [
             models.CheckConstraint(
                 condition=models.Q(
-                    minimum_teacher_workload__gte=1
+                    minimum_teacher_workload__gte=0
                 ),
-                name="positive_minimum_teacher_workload",
+                name="nonnegative_minimum_teacher_workload",
             ),
             models.CheckConstraint(
-                condition=(
-                    models.Q(
-                        maximum_teacher_workload__isnull=True
-                    )
-                    | models.Q(
-                        maximum_teacher_workload__gte=models.F(
-                            "minimum_teacher_workload"
-                        )
+                condition=models.Q(
+                    maximum_teacher_workload__gte=1,
+                    maximum_teacher_workload__lte=36,
+                ),
+                name="valid_maximum_teacher_workload",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(
+                    maximum_teacher_workload__gte=models.F(
+                        "minimum_teacher_workload"
                     )
                 ),
                 name="valid_teacher_workload_range",
@@ -193,24 +218,100 @@ class SchoolSettings(models.Model):
             ),
         ]
 
+    @classmethod
+    def get_workload_defaults(cls, school_type):
+        if school_type == School.SchoolType.PUBLIC:
+            return {
+                "minimum_teacher_workload": (
+                    cls.PUBLIC_MIN_WORKLOAD
+                ),
+                "maximum_teacher_workload": (
+                    cls.PUBLIC_MAX_WORKLOAD
+                ),
+            }
+
+        if school_type == School.SchoolType.PRIVATE:
+            return {
+                "minimum_teacher_workload": (
+                    cls.PRIVATE_MIN_WORKLOAD
+                ),
+                "maximum_teacher_workload": (
+                    cls.PRIVATE_MAX_WORKLOAD
+                ),
+            }
+
+        raise ValidationError("Invalid school type.")
+
     def clean(self):
         super().clean()
 
-        if (
-            self.maximum_teacher_workload is not None
-            and self.minimum_teacher_workload is not None
-            and self.maximum_teacher_workload
-            < self.minimum_teacher_workload
-        ):
-            raise ValidationError({
-                "maximum_teacher_workload": (
-                    "Maximum workload cannot be less "
-                    "than minimum workload."
+        errors = {}
+
+        minimum = self.minimum_teacher_workload
+        maximum = self.maximum_teacher_workload
+
+        if minimum is not None and minimum < 0:
+            errors["minimum_teacher_workload"] = (
+                "Minimum workload cannot be negative."
+            )
+
+        if maximum is not None:
+            if maximum < 1:
+                errors["maximum_teacher_workload"] = (
+                    "Maximum workload must be positive."
                 )
-            })
+
+            elif maximum > self.PRIVATE_MAX_WORKLOAD:
+                errors["maximum_teacher_workload"] = (
+                    "A teacher cannot teach more than "
+                    "36 periods per week."
+                )
+
+        if (
+            minimum is not None
+            and maximum is not None
+            and maximum < minimum
+        ):
+            errors["maximum_teacher_workload"] = (
+                "Maximum workload cannot be less "
+                "than minimum workload."
+            )
+
+        if self.academic_year_id:
+            school_type = (
+                self.academic_year.school.school_type
+            )
+
+            if school_type == School.SchoolType.PUBLIC:
+
+                if (
+                    minimum is not None
+                    and minimum < self.PUBLIC_MIN_WORKLOAD
+                ):
+                    errors["minimum_teacher_workload"] = (
+                        "Public school teachers must teach "
+                        "at least 24 periods per week."
+                    )
+
+                if (
+                    maximum is not None
+                    and maximum > self.PUBLIC_MAX_WORKLOAD
+                ):
+                    errors["maximum_teacher_workload"] = (
+                        "Public school teachers cannot teach "
+                        "more than 30 periods per week."
+                    )
+
+        if errors:
+            raise ValidationError(errors)
 
     def __str__(self):
         return f"Settings - {self.academic_year}"
+
+
+# ============================================================
+# SHIFT
+# ============================================================
 
 class Shift(models.Model):
     """
@@ -268,6 +369,10 @@ class Shift(models.Model):
         return f"{self.academic_year} - {self.name}"
 
 
+# ============================================================
+# WORKING DAY
+# ============================================================
+
 class WorkingDay(models.Model):
     """
     Configurable working day for an educational shift.
@@ -317,6 +422,10 @@ class WorkingDay(models.Model):
     def __str__(self):
         return f"{self.shift.name} - {self.get_day_display()}"
 
+
+# ============================================================
+# TEACHING PERIOD
+# ============================================================
 
 class TeachingPeriod(models.Model):
     """
@@ -449,4 +558,3 @@ class TeachingPeriod(models.Model):
             f"{self.working_day} - "
             f"Period {self.number}"
         )
-

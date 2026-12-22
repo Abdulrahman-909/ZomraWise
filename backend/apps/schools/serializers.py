@@ -70,6 +70,43 @@ class SchoolSerializer(ValidatedModelSerializer):
         read_only=True,
     )
 
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+
+        if self.instance is None:
+            return attrs
+
+        new_school_type = attrs.get(
+            "school_type",
+            self.instance.school_type,
+        )
+
+        if new_school_type == self.instance.school_type:
+            return attrs
+
+        if new_school_type == School.SchoolType.PUBLIC:
+            configurations = SchoolSettings.objects.filter(
+                academic_year__school=self.instance,
+            )
+
+            incompatible = configurations.filter(
+                minimum_teacher_workload__lt=24,
+            ).exists() or configurations.filter(
+                maximum_teacher_workload__gt=30,
+            ).exists()
+
+            if incompatible:
+                raise serializers.ValidationError({
+                    "school_type": (
+                        "Cannot change to a public school "
+                        "while incompatible workload "
+                        "settings exist. Update the "
+                        "academic year settings first."
+                    )
+                })
+
+        return attrs
+
     class Meta:
         model = School
 
@@ -140,6 +177,19 @@ class SchoolSettingsSerializer(ValidatedModelSerializer):
         source="academic_year.name",
         read_only=True,
     )
+    def validate(self, attrs):
+        if self.instance is None:
+            academic_year = attrs.get("academic_year")
+
+            if academic_year is not None:
+                defaults = SchoolSettings.get_workload_defaults(
+                    academic_year.school.school_type
+                )
+
+                for field, value in defaults.items():
+                    attrs.setdefault(field, value)
+
+        return super().validate(attrs)
 
     class Meta:
         model = SchoolSettings

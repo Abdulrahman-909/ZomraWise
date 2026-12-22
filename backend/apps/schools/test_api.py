@@ -63,6 +63,17 @@ def school():
         name="Sample High School",
         code="SCH-001",
         province="Kabul",
+        school_type=School.SchoolType.PRIVATE,
+    )
+
+
+@pytest.fixture
+def public_school():
+    return School.objects.create(
+        name="Sample Public High School",
+        code="PUB-001",
+        province="Kabul",
+        school_type=School.SchoolType.PUBLIC,
     )
 
 
@@ -70,6 +81,17 @@ def school():
 def academic_year(school):
     return AcademicYear.objects.create(
         school=school,
+        name="1405",
+        start_date=date(2026, 3, 21),
+        end_date=date(2027, 3, 20),
+        is_active=True,
+    )
+
+
+@pytest.fixture
+def public_academic_year(public_school):
+    return AcademicYear.objects.create(
+        school=public_school,
         name="1405",
         start_date=date(2026, 3, 21),
         end_date=date(2027, 3, 20),
@@ -313,8 +335,8 @@ def test_create_school_settings(
     )
 
     assert response.status_code == status.HTTP_201_CREATED
-    assert response.data["minimum_teacher_workload"] == 36
-    assert response.data["maximum_teacher_workload"] is None
+    assert response.data["minimum_teacher_workload"] == 0
+    assert response.data["maximum_teacher_workload"] == 36
 
 
 def test_invalid_workload_range(
@@ -324,7 +346,7 @@ def test_invalid_workload_range(
         reverse("schools:school-settings-list"),
         {
             "academic_year": academic_year.pk,
-            "minimum_teacher_workload": 36,
+            "minimum_teacher_workload": 32,
             "maximum_teacher_workload": 30,
         },
         format="json",
@@ -345,7 +367,7 @@ def test_update_school_settings(
             "schools:school-settings-detail",
             args=[settings.pk],
         ),
-        {"maximum_teacher_workload": 48},
+        {"maximum_teacher_workload": 32},
         format="json",
     )
 
@@ -353,7 +375,205 @@ def test_update_school_settings(
 
     settings.refresh_from_db()
 
-    assert settings.maximum_teacher_workload == 48
+    assert settings.maximum_teacher_workload == 32
+
+
+# ============================================================
+# UPDATED PRIVATE SCHOOL WORKLOAD TESTS
+# ============================================================
+
+def test_private_school_rejects_workload_above_36(
+    admin_client, academic_year
+):
+    response = admin_client.post(
+        reverse("schools:school-settings-list"),
+        {
+            "academic_year": academic_year.pk,
+            "minimum_teacher_workload": 0,
+            "maximum_teacher_workload": 37,
+        },
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+    assert not SchoolSettings.objects.filter(
+        academic_year=academic_year
+    ).exists()
+
+
+def test_private_school_accepts_lower_workload(
+    admin_client, academic_year
+):
+    response = admin_client.post(
+        reverse("schools:school-settings-list"),
+        {
+            "academic_year": academic_year.pk,
+            "minimum_teacher_workload": 10,
+            "maximum_teacher_workload": 20,
+        },
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_201_CREATED
+    assert response.data["minimum_teacher_workload"] == 10
+    assert response.data["maximum_teacher_workload"] == 20
+
+
+def test_private_school_accepts_maximum_36(
+    admin_client, academic_year
+):
+    response = admin_client.post(
+        reverse("schools:school-settings-list"),
+        {
+            "academic_year": academic_year.pk,
+            "minimum_teacher_workload": 20,
+            "maximum_teacher_workload": 36,
+        },
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_201_CREATED
+    assert response.data["maximum_teacher_workload"] == 36
+
+
+def test_null_maximum_workload_rejected(
+    admin_client, academic_year
+):
+    response = admin_client.post(
+        reverse("schools:school-settings-list"),
+        {
+            "academic_year": academic_year.pk,
+            "maximum_teacher_workload": None,
+        },
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+
+
+def test_private_workload_invalid_update_rejected(
+    admin_client, academic_year
+):
+    settings = SchoolSettings.objects.create(
+        academic_year=academic_year,
+    )
+
+    response = admin_client.patch(
+        reverse(
+            "schools:school-settings-detail",
+            args=[settings.pk],
+        ),
+        {"maximum_teacher_workload": 40},
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+
+    settings.refresh_from_db()
+
+    assert settings.maximum_teacher_workload == 36
+
+
+# ============================================================
+# UPDATED PUBLIC SCHOOL WORKLOAD TESTS
+# ============================================================
+
+def test_public_school_automatic_workload_defaults(
+    admin_client, public_academic_year
+):
+    response = admin_client.post(
+        reverse("schools:school-settings-list"),
+        {
+            "academic_year": public_academic_year.pk,
+        },
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_201_CREATED
+    assert response.data["minimum_teacher_workload"] == 24
+    assert response.data["maximum_teacher_workload"] == 30
+
+    settings = SchoolSettings.objects.get(
+        academic_year=public_academic_year
+    )
+
+    assert settings.minimum_teacher_workload == 24
+    assert settings.maximum_teacher_workload == 30
+
+
+def test_public_school_accepts_valid_workload(
+    admin_client, public_academic_year
+):
+    response = admin_client.post(
+        reverse("schools:school-settings-list"),
+        {
+            "academic_year": public_academic_year.pk,
+            "minimum_teacher_workload": 25,
+            "maximum_teacher_workload": 29,
+        },
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_201_CREATED
+    assert response.data["minimum_teacher_workload"] == 25
+    assert response.data["maximum_teacher_workload"] == 29
+
+
+def test_public_school_rejects_minimum_below_24(
+    admin_client, public_academic_year
+):
+    response = admin_client.post(
+        reverse("schools:school-settings-list"),
+        {
+            "academic_year": public_academic_year.pk,
+            "minimum_teacher_workload": 23,
+            "maximum_teacher_workload": 30,
+        },
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+
+
+def test_public_school_rejects_maximum_above_30(
+    admin_client, public_academic_year
+):
+    response = admin_client.post(
+        reverse("schools:school-settings-list"),
+        {
+            "academic_year": public_academic_year.pk,
+            "minimum_teacher_workload": 24,
+            "maximum_teacher_workload": 31,
+        },
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+
+
+def test_public_school_invalid_update_rejected(
+    admin_client, public_academic_year
+):
+    settings = SchoolSettings.objects.create(
+        academic_year=public_academic_year,
+        minimum_teacher_workload=24,
+        maximum_teacher_workload=30,
+    )
+
+    response = admin_client.patch(
+        reverse(
+            "schools:school-settings-detail",
+            args=[settings.pk],
+        ),
+        {"maximum_teacher_workload": 36},
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+
+    settings.refresh_from_db()
+
+    assert settings.maximum_teacher_workload == 30
 
 
 # ============================================================
@@ -419,13 +639,17 @@ def test_generate_schedule(
 def test_weekly_capacity(
     admin_client, shift, schedule_data
 ):
-    admin_client.post(
+    generation_response = admin_client.post(
         reverse(
             "schools:shift-generate-schedule",
             args=[shift.pk],
         ),
         schedule_data,
         format="json",
+    )
+
+    assert generation_response.status_code == (
+        status.HTTP_201_CREATED
     )
 
     response = admin_client.get(
@@ -586,3 +810,78 @@ def test_overlapping_period_rejected(
     )
 
     assert response.status_code == status.HTTP_400_BAD_REQUEST
+# ============================================================
+# SCHOOL TYPE TRANSITION TESTS
+# ============================================================
+
+def test_incompatible_school_type_change_rejected(
+    admin_client, academic_year
+):
+    SchoolSettings.objects.create(
+        academic_year=academic_year,
+        minimum_teacher_workload=0,
+        maximum_teacher_workload=36,
+    )
+
+    school = academic_year.school
+
+    response = admin_client.patch(
+        reverse(
+            "schools:school-detail",
+            args=[school.pk],
+        ),
+        {"school_type": "public"},
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_400_BAD_REQUEST
+
+    school.refresh_from_db()
+
+    assert school.school_type == School.SchoolType.PRIVATE
+
+
+def test_compatible_school_type_change_allowed(
+    admin_client, academic_year
+):
+    SchoolSettings.objects.create(
+        academic_year=academic_year,
+        minimum_teacher_workload=24,
+        maximum_teacher_workload=30,
+    )
+
+    school = academic_year.school
+
+    response = admin_client.patch(
+        reverse(
+            "schools:school-detail",
+            args=[school.pk],
+        ),
+        {"school_type": "public"},
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_200_OK
+
+    school.refresh_from_db()
+
+    assert school.school_type == School.SchoolType.PUBLIC
+
+
+def test_school_type_change_without_settings(
+    admin_client, school
+):
+    response = admin_client.patch(
+        reverse(
+            "schools:school-detail",
+            args=[school.pk],
+        ),
+        {"school_type": "public"},
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_200_OK
+
+    school.refresh_from_db()
+
+    assert school.school_type == School.SchoolType.PUBLIC

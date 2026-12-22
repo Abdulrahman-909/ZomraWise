@@ -149,11 +149,11 @@ def test_only_one_active_academic_year(academic_year):
 # ============================================================
 
 def test_default_teacher_workload(school_settings):
-    assert school_settings.minimum_teacher_workload == 36
+    assert school_settings.minimum_teacher_workload == 0
 
 
-def test_optional_maximum_workload(school_settings):
-    assert school_settings.maximum_teacher_workload is None
+def test_default_maximum_workload(school_settings):
+    assert school_settings.maximum_teacher_workload == 36
 
 
 def test_default_period_duration(school_settings):
@@ -161,6 +161,7 @@ def test_default_period_duration(school_settings):
 
 
 def test_invalid_workload_range(school_settings):
+    school_settings.minimum_teacher_workload = 32
     school_settings.maximum_teacher_workload = 30
 
     with pytest.raises(ValidationError):
@@ -168,10 +169,127 @@ def test_invalid_workload_range(school_settings):
 
 
 def test_valid_workload_range(school_settings):
-    school_settings.maximum_teacher_workload = 48
+    school_settings.minimum_teacher_workload = 20
+    school_settings.maximum_teacher_workload = 36
+
     school_settings.full_clean()
 
-    assert school_settings.maximum_teacher_workload == 48
+    assert school_settings.minimum_teacher_workload == 20
+    assert school_settings.maximum_teacher_workload == 36
+
+
+# ============================================================
+# PRIVATE AND PUBLIC SCHOOL WORKLOAD TESTS
+# ============================================================
+
+def test_private_school_workload_defaults():
+    defaults = SchoolSettings.get_workload_defaults(
+        School.SchoolType.PRIVATE
+    )
+
+    assert defaults["minimum_teacher_workload"] == 0
+    assert defaults["maximum_teacher_workload"] == 36
+
+
+def test_public_school_workload_defaults():
+    defaults = SchoolSettings.get_workload_defaults(
+        School.SchoolType.PUBLIC
+    )
+
+    assert defaults["minimum_teacher_workload"] == 24
+    assert defaults["maximum_teacher_workload"] == 30
+
+
+def test_private_school_rejects_workload_above_36(
+    school_settings,
+):
+    school_settings.maximum_teacher_workload = 37
+
+    with pytest.raises(ValidationError):
+        school_settings.full_clean()
+
+
+def test_private_school_accepts_lower_workload(
+    school_settings,
+):
+    school_settings.minimum_teacher_workload = 10
+    school_settings.maximum_teacher_workload = 20
+
+    school_settings.full_clean()
+
+    assert school_settings.minimum_teacher_workload == 10
+    assert school_settings.maximum_teacher_workload == 20
+
+
+def test_public_school_accepts_valid_workload(
+    school_settings,
+):
+    school = school_settings.academic_year.school
+    school.school_type = School.SchoolType.PUBLIC
+    school.save()
+
+    school_settings.minimum_teacher_workload = 24
+    school_settings.maximum_teacher_workload = 30
+
+    school_settings.full_clean()
+
+    assert school_settings.minimum_teacher_workload == 24
+    assert school_settings.maximum_teacher_workload == 30
+
+
+def test_public_school_rejects_minimum_below_24(
+    school_settings,
+):
+    school = school_settings.academic_year.school
+    school.school_type = School.SchoolType.PUBLIC
+    school.save()
+
+    school_settings.minimum_teacher_workload = 23
+    school_settings.maximum_teacher_workload = 30
+
+    with pytest.raises(ValidationError):
+        school_settings.full_clean()
+
+
+def test_public_school_rejects_maximum_above_30(
+    school_settings,
+):
+    school = school_settings.academic_year.school
+    school.school_type = School.SchoolType.PUBLIC
+    school.save()
+
+    school_settings.minimum_teacher_workload = 24
+    school_settings.maximum_teacher_workload = 31
+
+    with pytest.raises(ValidationError):
+        school_settings.full_clean()
+
+
+def test_negative_minimum_workload_rejected(
+    school_settings,
+):
+    school_settings.minimum_teacher_workload = -1
+
+    with pytest.raises(ValidationError):
+        school_settings.full_clean()
+
+
+def test_zero_maximum_workload_rejected(
+    school_settings,
+):
+    school_settings.maximum_teacher_workload = 0
+
+    with pytest.raises(ValidationError):
+        school_settings.full_clean()
+
+
+def test_null_maximum_workload_rejected(
+    school_settings,
+):
+    school_settings.maximum_teacher_workload = None
+
+    with pytest.raises(ValidationError):
+        school_settings.full_clean()
 
 
 # ============================================================
