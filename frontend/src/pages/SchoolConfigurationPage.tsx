@@ -14,6 +14,7 @@ import {
 import { useAuth } from "../hooks/useAuth";
 
 import SchoolsTab from "../features/schools/SchoolsTab";
+import AcademicYearsTab from "../features/academic-years/AcademicYearsTab";
 
 import "../styles/school-configuration.css";
 
@@ -172,7 +173,7 @@ export default function SchoolConfigurationPage() {
 
         {activeTab === "schools" ? (
           <SchoolsTab />
-        ) : (
+        ) : activeTab === "academic-years" ? (<AcademicYearsTab />) : (
           <div className="configuration-placeholder">
 
             <div className="configuration-placeholder-icon">
