@@ -11,7 +11,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import DashboardPage from "./pages/DashboardPage";
 import PlaceholderPage from "./pages/PlaceholderPage";
 import LoginPage from "./pages/LoginPage";
-
+import SchoolConfigurationPage from "./pages/SchoolConfigurationPage";
 
 import "./styles/global.css";
 
@@ -108,7 +108,7 @@ export default function App() {
 
             <Route
               path="settings"
-              element={<PlaceholderPage title="تنظیمات سیستم" />}
+              element={<SchoolConfigurationPage />}
             />
 
             {/* Not found */}
