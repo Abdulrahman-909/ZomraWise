@@ -1,0 +1,375 @@
+﻿.schools-tab {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.schools-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.schools-toolbar h3 {
+  margin: 0 0 8px;
+  color: #1e293b;
+  font-size: 18px;
+}
+
+.schools-toolbar p {
+  margin: 0;
+  color: #64748b;
+  font-size: 13px;
+}
+
+/* Buttons */
+
+.school-primary-button,
+.school-secondary-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 43px;
+  padding: 10px 17px;
+  border-radius: 9px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.school-primary-button {
+  border: 1px solid #7c3aed;
+  background: #7c3aed;
+  color: #ffffff;
+}
+
+.school-primary-button:hover:not(:disabled) {
+  background: #6d28d9;
+}
+
+.school-secondary-button {
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #475569;
+}
+
+.school-secondary-button:hover:not(:disabled) {
+  background: #f5f3ff;
+  color: #7c3aed;
+}
+
+.school-primary-button:disabled,
+.school-secondary-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.school-icon-button {
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  border: none;
+  border-radius: 8px;
+  background: #f1f5f9;
+  color: #64748b;
+  cursor: pointer;
+}
+
+/* School cards */
+
+.schools-grid {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fit, minmax(min(100%, 270px), 1fr));
+  gap: 20px;
+}
+
+.school-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 22px;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 3px 12px #00000005;
+}
+
+.school-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.school-card-icon,
+.school-empty-icon {
+  display: grid;
+  place-items: center;
+  background: #ede9fe;
+  color: #7c3aed;
+  border-radius: 14px;
+}
+
+.school-card-icon {
+  width: 54px;
+  height: 54px;
+}
+
+.school-empty-icon {
+  width: 85px;
+  height: 85px;
+}
+
+.school-card h3 {
+  margin: 0;
+  font-size: 18px;
+  color: #1e293b;
+  overflow-wrap: anywhere;
+}
+
+.school-status {
+  padding: 6px 11px;
+  border-radius: 20px;
+  font-size: 11px;
+}
+
+.school-status.active {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.school-status.inactive {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.school-card-meta {
+  display: flex;
+  gap: 12px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.school-card-details {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.school-card-details > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.school-card-details svg {
+  color: #94a3b8;
+  flex-shrink: 0;
+}
+
+.school-card-workload {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  background: #f5f3ff;
+  border-radius: 10px;
+}
+
+.school-card-workload small,
+.school-card-workload span {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.school-card-workload strong {
+  color: #7c3aed;
+  font-size: 23px;
+}
+
+/* Registration form */
+
+.school-form-panel {
+  padding: 25px;
+  border: 1px solid #ddd6fe;
+  border-radius: 14px;
+  background: #faf9ff;
+}
+
+.school-form-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 25px;
+}
+
+.school-form-heading h2 {
+  margin: 0;
+  font-size: 19px;
+  color: #1e293b;
+}
+
+.school-form-panel fieldset {
+  padding: 0;
+  margin: 0;
+  border: none;
+  min-width: 0;
+}
+
+.school-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.school-field {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.school-field span {
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.school-field input,
+.school-field select,
+.school-field textarea {
+  width: 100%;
+  min-height: 44px;
+  padding: 11px 13px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #1e293b;
+  font-family: inherit;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+.school-field textarea {
+  resize: vertical;
+}
+
+.school-field input:focus,
+.school-field select:focus,
+.school-field textarea:focus {
+  outline: 2px solid #ddd6fe;
+  border-color: #7c3aed;
+}
+
+.school-field.full-width {
+  grid-column: 1 / -1;
+}
+
+.school-workload-preview {
+  margin-top: 22px;
+  padding: 18px;
+  background: #ede9fe;
+  border-radius: 10px;
+  color: #5b21b6;
+}
+
+.school-workload-preview p {
+  margin: 10px 0;
+  font-size: 14px;
+}
+
+.school-workload-preview small {
+  font-size: 12px;
+}
+
+.school-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 22px;
+  color: #334155;
+  font-size: 14px;
+}
+
+.school-checkbox input {
+  accent-color: #7c3aed;
+  width: 17px;
+  height: 17px;
+}
+
+.school-form-actions {
+  display: flex;
+  gap: 12px;
+  margin-top: 25px;
+  padding-top: 20px;
+  border-top: 1px solid #e2e8f0;
+}
+
+/* Loading and error states */
+
+.school-state {
+  min-height: 280px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 25px;
+  border: 1px dashed #e2e8f0;
+  border-radius: 12px;
+  text-align: center;
+  color: #64748b;
+}
+
+.school-state h3,
+.school-state p {
+  margin: 0;
+}
+
+.school-state h3 {
+  color: #334155;
+}
+
+.school-error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+  padding: 14px;
+  border: 1px solid #fecaca;
+  border-radius: 9px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.schools-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+
+/* Responsive design */
+
+@media (max-width: 650px) {
+  .school-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .school-form-panel {
+    padding: 16px;
+  }
+
+  .schools-toolbar {
+    align-items: stretch;
+  }
+}

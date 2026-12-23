@@ -193,3 +193,66 @@ All rights reserved.
 
 The source code is publicly available for viewing.
 No additional license is granted at this time.
+
+## M01 - School Configuration
+
+Status: Implemented and validated on the feature branch.
+
+### Implemented Features
+
+- Session-based authentication and protected frontend routes.
+- School registration and editing.
+- Public and private school configuration.
+- Academic year registration and management.
+- Teacher workload configuration.
+- School shift management.
+- Working day configuration.
+- Automatic teaching period generation.
+- Weekly schedule visualization.
+- Teaching capacity calculation excluding breaks.
+- Protection against accidental schedule replacement.
+- REST API integration with React and TypeScript.
+- Dari language and right-to-left interface.
+
+### Teacher Workload Rules
+
+| School Type | Default Minimum | Default Maximum |
+| --- | --- | --- |
+| Private | 0 periods | 36 periods |
+| Public | 24 periods | 30 periods |
+
+Workload limits are validated by the backend.
+These values represent weekly teaching periods.
+
+### Quality Verification
+
+- 122 backend automated tests passed.
+- 73 frontend automated tests passed.
+- 195 automated tests passed in total.
+- Successful TypeScript compilation.
+- Successful frontend production build.
+- Zero frontend lint warnings and errors.
+- No pending database migrations.
+
+### Security
+
+School configuration endpoints are restricted to
+authenticated, active system superusers.
+
+Session authentication and CSRF protection are enabled.
+School-specific user permissions will be introduced
+when school membership is implemented.
+
+### Known Limitations and Technical Backlog
+
+- Solar Hijri date entry and conversion validation.
+- Controlled editing and regeneration of existing schedules.
+- Additional frontend API integration tests.
+- School-specific access control.
+- Verification of frontend and backend configuration defaults.
+- Production deployment and security hardening.
+- Validation of shift time changes against existing periods.
+
+### Next Module
+
+M02 - Teacher Management.

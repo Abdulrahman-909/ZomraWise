@@ -13,6 +13,10 @@ from ortools.sat.python import cp_model
 User = get_user_model()
 
 
+# ============================================================
+# DJANGO FOUNDATION TESTS
+# ============================================================
+
 def test_django_system_checks():
     assert run_checks() == []
 
@@ -28,6 +32,10 @@ def test_application_timezone():
 def test_postgresql_engine():
     assert connection.vendor == "postgresql"
 
+
+# ============================================================
+# USER MODEL TESTS
+# ============================================================
 
 @pytest.mark.django_db
 def test_create_user():
@@ -94,6 +102,10 @@ def test_admin_login_page(client):
     assert response.status_code == 200
 
 
+# ============================================================
+# OR-TOOLS FOUNDATION
+# ============================================================
+
 def test_ortools_engine():
     model = cp_model.CpModel()
 
@@ -111,29 +123,172 @@ def test_ortools_engine():
     assert solver.value(y) == 0
 
 
-def test_teacher_workload_optimization():
+# ============================================================
+# PRIVATE SCHOOL WORKLOAD OPTIMIZATION
+# ============================================================
+
+def test_private_teacher_maximum_workload():
     model = cp_model.CpModel()
 
-    specialist_hours = 30
-
-    additional_hours = model.new_int_var(
-        0, 12, "additional_hours"
+    workload = model.new_int_var(
+        0, 50, "workload"
     )
 
-    model.add(
-        specialist_hours + additional_hours >= 36
-    )
-
-    model.minimize(additional_hours)
+    model.add(workload <= 36)
+    model.maximize(workload)
 
     solver = cp_model.CpSolver()
     status = solver.solve(model)
 
     assert status == cp_model.OPTIMAL
-    assert solver.value(additional_hours) == 6
+    assert solver.value(workload) == 36
 
-    assert (
-        specialist_hours
-        + solver.value(additional_hours)
-        == 36
+
+def test_private_teacher_can_work_less_than_36():
+    model = cp_model.CpModel()
+
+    workload = model.new_int_var(
+        0, 36, "workload"
     )
+
+    model.add(workload == 20)
+
+    solver = cp_model.CpSolver()
+    status = solver.solve(model)
+
+    assert status in (
+        cp_model.OPTIMAL,
+        cp_model.FEASIBLE,
+    )
+
+    assert solver.value(workload) == 20
+
+
+def test_private_teacher_cannot_exceed_36():
+    model = cp_model.CpModel()
+
+    workload = model.new_int_var(
+        0, 50, "workload"
+    )
+
+    model.add(workload <= 36)
+    model.add(workload == 37)
+
+    solver = cp_model.CpSolver()
+    status = solver.solve(model)
+
+    assert status == cp_model.INFEASIBLE
+
+
+# ============================================================
+# PUBLIC SCHOOL WORKLOAD OPTIMIZATION
+# ============================================================
+
+def test_public_teacher_minimum_workload():
+    model = cp_model.CpModel()
+
+    workload = model.new_int_var(
+        0, 50, "workload"
+    )
+
+    model.add(workload >= 24)
+    model.add(workload <= 30)
+
+    model.minimize(workload)
+
+    solver = cp_model.CpSolver()
+    status = solver.solve(model)
+
+    assert status == cp_model.OPTIMAL
+    assert solver.value(workload) == 24
+
+
+def test_public_teacher_maximum_workload():
+    model = cp_model.CpModel()
+
+    workload = model.new_int_var(
+        0, 50, "workload"
+    )
+
+    model.add(workload >= 24)
+    model.add(workload <= 30)
+
+    model.maximize(workload)
+
+    solver = cp_model.CpSolver()
+    status = solver.solve(model)
+
+    assert status == cp_model.OPTIMAL
+    assert solver.value(workload) == 30
+
+
+def test_public_teacher_cannot_work_below_24():
+    model = cp_model.CpModel()
+
+    workload = model.new_int_var(
+        0, 50, "workload"
+    )
+
+    model.add(workload >= 24)
+    model.add(workload <= 30)
+    model.add(workload == 23)
+
+    solver = cp_model.CpSolver()
+    status = solver.solve(model)
+
+    assert status == cp_model.INFEASIBLE
+
+
+def test_public_teacher_cannot_exceed_30():
+    model = cp_model.CpModel()
+
+    workload = model.new_int_var(
+        0, 50, "workload"
+    )
+
+    model.add(workload >= 24)
+    model.add(workload <= 30)
+    model.add(workload == 31)
+
+    solver = cp_model.CpSolver()
+    status = solver.solve(model)
+
+    assert status == cp_model.INFEASIBLE
+
+
+# ============================================================
+# COMPLETE SUBJECT ALLOCATION
+# ============================================================
+
+def test_complete_subject_assignment_with_workload_limit():
+    model = cp_model.CpModel()
+
+    subject_hours = [6, 4, 3, 2]
+
+    assignments = [
+        model.new_bool_var(f"subject_{index}")
+        for index in range(len(subject_hours))
+    ]
+
+    existing_workload = 30
+
+    additional_workload = sum(
+        hours * assignment
+        for hours, assignment in zip(
+            subject_hours, assignments
+        )
+    )
+
+    total_workload = (
+        existing_workload + additional_workload
+    )
+
+    model.add(total_workload <= 36)
+    model.maximize(total_workload)
+
+    solver = cp_model.CpSolver()
+    status = solver.solve(model)
+
+    assert status == cp_model.OPTIMAL
+    assert solver.value(total_workload) == 36
+    assert solver.value(additional_workload) == 6

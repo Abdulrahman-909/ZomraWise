@@ -1,0 +1,100 @@
+.schedule-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.schedule-day {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 17px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #475569;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.schedule-day.selected {
+  background: #ede9fe;
+  border-color: #c4b5fd;
+  color: #6d28d9;
+}
+
+.schedule-day input {
+  accent-color: #7c3aed;
+  width: 16px;
+  height: 16px;
+}
+
+.schedule-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 25px 0;
+}
+
+@media (max-width: 650px) {
+  .schedule-summary {
+    grid-template-columns: 1fr;
+  }
+}
+
+.schedule-selectors {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.weekly-schedule-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 20px;
+}
+
+.schedule-period {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px;
+  border-radius: 9px;
+  font-size: 12px;
+}
+
+.schedule-period.lesson {
+  background: #f5f3ff;
+  color: #6d28d9;
+}
+
+.schedule-period.break {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.schedule-period-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.schedule-period-info strong {
+  font-size: 13px;
+}
+
+.schedule-period-info small {
+  font-size: 12px;
+}
+
+.schedule-period > span {
+  white-space: nowrap;
+}
+
+@media (max-width: 750px) {
+  .schedule-selectors {
+    grid-template-columns: 1fr;
+  }
+}

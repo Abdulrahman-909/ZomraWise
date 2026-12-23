@@ -59,10 +59,10 @@ INSTALLED_APPS = [
     # Third-party applications
     "rest_framework",
     "corsheaders",
-    "apps.accounts.apps.AccountsConfig",
 
     # ZomraWise applications
-    # Future modules will be registered here.
+    "apps.accounts.apps.AccountsConfig",
+    "apps.schools.apps.SchoolsConfig",
 ]
 
 
