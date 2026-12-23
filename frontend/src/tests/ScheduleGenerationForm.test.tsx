@@ -1,4 +1,4 @@
-﻿import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   render,
@@ -124,7 +124,6 @@ describe("Schedule generation form", () => {
       expect(
         screen.getByRole("checkbox", {
           name: day,
-          exact: true,
         }),
       ).toBeChecked();
     });
@@ -132,7 +131,6 @@ describe("Schedule generation form", () => {
     expect(
       screen.getByRole("checkbox", {
         name: "جمعه",
-        exact: true,
       }),
     ).not.toBeChecked();
   });
@@ -190,7 +188,6 @@ describe("Schedule generation form", () => {
     await user.click(
       screen.getByRole("checkbox", {
         name: "جمعه",
-        exact: true,
       }),
     );
 
